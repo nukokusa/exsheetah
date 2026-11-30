@@ -1,37 +1,50 @@
+name: "Install exsheetah"
+description: "Install the exsheetah binary from GitHub Releases"
 inputs:
   version:
-    description: "A version to install exsheetah"
+    description: "A version to install exsheetah (e.g. 0.0.5; a leading v is accepted)"
     required: true
 runs:
   using: "composite"
   steps:
-    - name: Set exsheetah version
-      id: set-exsheetah-version
+    - name: Install exsheetah
+      env:
+        VERSION: ${{ inputs.version }}
       run: |
-        VERSION=${{ inputs.version }}
-        echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-      shell: bash
-    - name: Set file name
-      id: set-filename
-      run: |
-        case "${{ runner.os }}" in
+        set -euo pipefail
+        VERSION="${VERSION#v}"
+
+        case "${RUNNER_OS}" in
           Linux) BIN_OS="linux" ;;
           macOS) BIN_OS="darwin" ;;
           *) BIN_OS="linux" ;;
         esac
 
-        case "${{ runner.arch }}" in
+        case "${RUNNER_ARCH}" in
           X64) BIN_ARCH="amd64" ;;
           ARM64) BIN_ARCH="arm64" ;;
           *) BIN_ARCH="amd64" ;;
         esac
 
-        FILENAME=exsheetah_${{ steps.set-exsheetah-version.outputs.VERSION }}_${BIN_OS}_${BIN_ARCH}.tar.gz
-        echo "FILENAME=$FILENAME" >> $GITHUB_OUTPUT
-      shell: bash
-    - run: |
-        mkdir -p /tmp/exsheetah-${{ steps.set-exsheetah-version.outputs.VERSION }}
-        cd /tmp/exsheetah-${{ steps.set-exsheetah-version.outputs.VERSION }}
-        curl -sL https://github.com/nukokusa/exsheetah/releases/download/v${{ steps.set-exsheetah-version.outputs.VERSION }}/${{ steps.set-filename.outputs.FILENAME }} | tar zxvf -
+        FILENAME="exsheetah_${VERSION}_${BIN_OS}_${BIN_ARCH}.tar.gz"
+        BASE_URL="https://github.com/nukokusa/exsheetah/releases/download/v${VERSION}"
+
+        WORKDIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/exsheetah.XXXXXX")"
+        cd "${WORKDIR}"
+        curl -fsSL -o "${FILENAME}" "${BASE_URL}/${FILENAME}"
+        curl -fsSL -o checksums.txt "${BASE_URL}/checksums.txt"
+
+        CHECKSUM_LINE="$(awk -v f="${FILENAME}" '$2 == f' checksums.txt)"
+        if [ -z "${CHECKSUM_LINE}" ]; then
+          echo "::error::checksum for ${FILENAME} not found in checksums.txt"
+          exit 1
+        fi
+        if command -v sha256sum >/dev/null 2>&1; then
+          echo "${CHECKSUM_LINE}" | sha256sum -c -
+        else
+          echo "${CHECKSUM_LINE}" | shasum -a 256 -c -
+        fi
+
+        tar zxf "${FILENAME}"
         sudo install exsheetah /usr/local/bin
       shell: bash
