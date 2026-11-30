@@ -128,6 +128,16 @@ By default, a `timestamp` column is output as an RFC 3339 string (e.g.
 `2024-01-02T00:00:00+09:00`). Set the column's `format` to a Go reference-time
 layout (e.g. `2006-01-02`) to render it differently instead.
 
+## Verifying release artifacts
+
+Release archives published after v0.0.6 come with
+[artifact attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds)
+(SLSA build provenance). Verify a downloaded archive with the GitHub CLI:
+
+```
+gh attestation verify exsheetah_<version>_linux_amd64.tar.gz --repo nukokusa/exsheetah
+```
+
 ## Author
 
 Copyright (c) 2026 Daisuke Nagashima

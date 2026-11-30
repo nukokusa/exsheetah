@@ -13,6 +13,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: read
+  id-token: write # for actions/attest (Sigstore signing)
+  attestations: write # for actions/attest
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -43,4 +45,9 @@ jobs:
           args: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        if: ${{ steps.tagpr.outputs.tag != '' || github.event_name == 'workflow_dispatch' }}
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ./dist/checksums.txt
         if: ${{ steps.tagpr.outputs.tag != '' || github.event_name == 'workflow_dispatch' }}
