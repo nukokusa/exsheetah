@@ -1,5 +1,9 @@
 # Changelog
 
+## [v0.0.7](https://github.com/nukokusa/exsheetah/compare/v0.0.6...v0.0.7) - 2026-11-30
+
+- attest build provenance for release archives by @nukokusa in https://github.com/nukokusa/exsheetah/pull/12
+
 ## [v0.0.6](https://github.com/nukokusa/exsheetah/compare/v0.0.5...v0.0.6) - 2026-11-30
 
 - update Go toolchain and dependencies, harden CI and release pipeline by @nukokusa in https://github.com/nukokusa/exsheetah/pull/10
